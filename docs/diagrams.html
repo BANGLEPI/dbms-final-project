@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campus Room Booking – Diagrams</title>
+<style>
+  body { background:#fff; color:#111; margin:0; font-family: Arial, Helvetica, sans-serif; }
+  header { max-width:1500px; margin:0 auto; padding:32px 24px 8px; }
+  header h1 { font-size:22px; margin:0 0 4px; }
+  header p { margin:0; color:#555; font-size:14px; }
+  nav a { margin-right:16px; font-size:14px; color:#1e3a5f; }
+  .figure { max-width:1500px; margin:0 auto; padding:40px 24px 56px; border-bottom:1px solid #e5e5e5; page-break-after:always; }
+  .diagram { display:flex; justify-content:center; overflow-x:auto; }
+  .diagram svg { max-width:100%; height:auto; }
+  #erd .diagram svg { min-width:1200px; }
+  .caption { text-align:center; font-size:17px; font-weight:bold; margin:20px 0 0; }
+  @media print { header nav { display:none; } .figure { border:0; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Campus Room Booking System – Data Model Diagrams</h1>
+  <p>Generated from docs/src/*.mmd (the same sources as the .md files and PNG exports).</p>
+  <nav><a href="#conceptual_erd">Figure 1</a><a href="#erd">Figure 2</a><a href="#booking_status_flow">Figure 3</a></nav>
+</header>
+<section class="figure" id="conceptual_erd">
+  <div class="diagram"><pre class="mermaid">
+erDiagram
+    ROLE ||--o{ USER : &quot;is assigned to&quot;
+    DEPARTMENT ||--o{ USER : &quot;has member&quot;
+    USER ||--o{ BOOKING : &quot;requests&quot;
+    USER |o--o{ BOOKING : &quot;cancels&quot;
+    BUILDING ||--o{ ROOM : &quot;contains&quot;
+    ROOM ||--o{ BOOKING : &quot;is booked in&quot;
+    ROOM }o--o{ FACILITY : &quot;is equipped with&quot;
+</pre></div>
+  <p class="caption">Figure 1. Conceptual ER Diagram of the Campus Room Booking System</p>
+</section>
+<section class="figure" id="erd">
+  <div class="diagram"><pre class="mermaid">
+erDiagram
+    roles ||..o{ users : &quot;is assigned to&quot;
+    departments ||..o{ users : &quot;has member&quot;
+    buildings ||..o{ rooms : &quot;contains&quot;
+    rooms ||--o{ room_facilities : &quot;has&quot;
+    facilities ||--o{ room_facilities : &quot;is installed as&quot;
+    users ||..o{ bookings : &quot;requests (user_id)&quot;
+    users |o..o{ bookings : &quot;cancels (cancelled_by)&quot;
+    rooms ||..o{ bookings : &quot;is booked in&quot;
+
+    roles {
+        INT role_id PK
+        VARCHAR(30) role_name UK
+    }
+    departments {
+        INT department_id PK
+        VARCHAR(100) department_name UK
+    }
+    users {
+        INT user_id PK
+        INT role_id FK
+        INT department_id FK
+        VARCHAR(20) campus_id UK
+        VARCHAR(100) full_name
+        VARCHAR(150) email UK
+        VARCHAR(255) password_hash
+        DATETIME created_at
+    }
+    buildings {
+        INT building_id PK
+        VARCHAR(100) building_name UK
+        VARCHAR(150) location
+    }
+    rooms {
+        INT room_id PK
+        INT building_id FK
+        VARCHAR(20) room_code UK
+        VARCHAR(100) room_name
+        ENUM room_type &quot;Study Room | Classroom&quot;
+        TINYINT floor
+        SMALLINT capacity &quot;CHECK capacity &gt; 0&quot;
+        BOOLEAN is_active &quot;DEFAULT 1&quot;
+    }
+    facilities {
+        INT facility_id PK
+        VARCHAR(100) facility_name UK
+    }
+    room_facilities {
+        INT room_id PK, FK
+        INT facility_id PK, FK
+        SMALLINT quantity &quot;CHECK quantity &gt; 0&quot;
+    }
+    bookings {
+        INT booking_id PK
+        INT user_id FK &quot;requester&quot;
+        INT room_id FK
+        DATE booking_date
+        TIME start_time
+        TIME end_time &quot;CHECK end_time &gt; start_time&quot;
+        VARCHAR(255) purpose
+        SMALLINT attendees &quot;CHECK attendees &gt; 0&quot;
+        ENUM status &quot;Booked | Cancelled | Completed, DEFAULT Booked&quot;
+        DATETIME created_at
+        INT cancelled_by FK &quot;NULL, who cancelled&quot;
+        DATETIME cancelled_at &quot;NULL&quot;
+        VARCHAR(255) cancel_reason &quot;NULL&quot;
+    }
+</pre></div>
+  <p class="caption">Figure 2. Relational Model of the Campus Room Booking System</p>
+</section>
+<section class="figure" id="booking_status_flow">
+  <div class="diagram"><pre class="mermaid">
+stateDiagram-v2
+    direction LR
+    [*] --&gt; Booked : Requester books a free room&lt;br/&gt;(transaction finds no overlap)
+    Booked --&gt; Cancelled : Requester cancels, with a reason,&lt;br/&gt;at least 24 h before the start
+    Booked --&gt; Cancelled : Administrator cancels, with a reason,&lt;br/&gt;any time before the start
+    Booked --&gt; Completed : End time has passed&lt;br/&gt;(auto-update on dashboard load)
+    Cancelled --&gt; [*]
+    Completed --&gt; [*]
+
+    note left of Booked
+        Room already booked for an overlapping time:
+        transaction is rolled back, nothing is saved
+    end note
+</pre></div>
+  <p class="caption">Figure 3. Booking Status Life Cycle</p>
+</section>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js"></script>
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'neutral',
+    themeVariables: { fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '16px' },
+    er: { useMaxWidth: false, diagramPadding: 30 },
+    state: { useMaxWidth: false }
+  });
+</script>
+</body>
+</html>

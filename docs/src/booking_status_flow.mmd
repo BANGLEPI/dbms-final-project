@@ -1,0 +1,13 @@
+stateDiagram-v2
+    direction LR
+    [*] --> Booked : Requester books a free room<br/>(transaction finds no overlap)
+    Booked --> Cancelled : Requester cancels, with a reason,<br/>at least 24 h before the start
+    Booked --> Cancelled : Administrator cancels, with a reason,<br/>any time before the start
+    Booked --> Completed : End time has passed<br/>(auto-update on dashboard load)
+    Cancelled --> [*]
+    Completed --> [*]
+
+    note left of Booked
+        Room already booked for an overlapping time:
+        transaction is rolled back, nothing is saved
+    end note

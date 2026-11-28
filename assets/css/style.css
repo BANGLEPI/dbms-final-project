@@ -1,0 +1,111 @@
+/* Campus Room Booking - small theme on top of Bootstrap 5 */
+:root {
+    --app-navy: #1e3a5f;
+    --app-navy-dark: #152a45;
+    --app-accent: #2f6fb3;
+    --app-bg: #f3f5f9;
+    --bs-primary: #2f6fb3;
+    --bs-primary-rgb: 47, 111, 179;
+    --bs-body-font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --bs-body-font-size: .925rem;
+}
+
+body {
+    background: var(--app-bg);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+main { flex: 1; }
+
+.btn-primary {
+    --bs-btn-bg: var(--app-accent);
+    --bs-btn-border-color: var(--app-accent);
+    --bs-btn-hover-bg: #275e98;
+    --bs-btn-hover-border-color: #275e98;
+    --bs-btn-active-bg: #214f80;
+}
+.btn-outline-primary {
+    --bs-btn-color: var(--app-accent);
+    --bs-btn-border-color: var(--app-accent);
+    --bs-btn-hover-bg: var(--app-accent);
+    --bs-btn-hover-border-color: var(--app-accent);
+}
+a { color: var(--app-accent); }
+
+/* Navbar */
+.app-navbar {
+    background: linear-gradient(90deg, var(--app-navy-dark), var(--app-navy));
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .12);
+}
+.app-navbar .navbar-brand { font-weight: 700; font-size: 1.05rem; }
+.app-navbar .nav-link { font-size: .9rem; padding: .55rem .8rem !important; border-radius: .4rem; }
+.app-navbar .nav-link.active, .app-navbar .nav-link:hover { background: rgba(255, 255, 255, .12); }
+.brand-mark {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 32px; height: 32px; border-radius: 8px;
+    background: rgba(255, 255, 255, .15);
+}
+
+/* Page heading */
+.page-head { display: flex; justify-content: space-between; align-items: end; margin-bottom: 1.25rem; gap: 1rem; }
+.page-head h1 { font-size: 1.45rem; font-weight: 700; color: var(--app-navy); margin: 0; }
+.page-head p { margin: .2rem 0 0; color: #6c757d; }
+
+/* Cards */
+.card { border: 0; border-radius: .75rem; box-shadow: 0 1px 3px rgba(16, 24, 40, .08), 0 1px 2px rgba(16, 24, 40, .04); }
+.card-header { background: #fff; border-bottom: 1px solid #edf0f4; font-weight: 600; color: var(--app-navy); padding: .85rem 1.1rem; }
+.card-header:first-child { border-radius: .75rem .75rem 0 0; }
+
+.stat-card .stat-icon {
+    width: 48px; height: 48px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center; font-size: 1.35rem;
+}
+.stat-card .stat-value { font-size: 1.9rem; font-weight: 700; line-height: 1; color: #1f2937; }
+.stat-card .stat-label { color: #6b7280; font-size: .85rem; margin-top: .3rem; }
+.bg-soft-warning { background: #fff4d6; color: #b7791f; }
+.bg-soft-success { background: #dcf5e7; color: #198754; }
+.bg-soft-primary { background: #dde9f7; color: var(--app-accent); }
+.bg-soft-info    { background: #d9f3f8; color: #0aa2c0; }
+
+/* Tables */
+.table { --bs-table-bg: transparent; margin-bottom: 0; }
+.table > thead th {
+    font-size: .75rem; text-transform: uppercase; letter-spacing: .03em;
+    color: #6b7280; font-weight: 600; background: #f8f9fb; border-bottom-width: 1px; white-space: nowrap;
+}
+.table td { vertical-align: middle; }
+.table-card { overflow: hidden; }
+
+.status-badge { font-weight: 600; font-size: .75rem; padding: .38em .8em; }
+.text-bg-warning.status-badge { background: #ffc107 !important; color: #3d2c00 !important; }
+.text-bg-info.status-badge { background: #0dcaf0 !important; color: #053744 !important; }
+
+.facility-chip {
+    display: inline-block; background: #eef2f7; color: #374151; border-radius: 999px;
+    padding: .15rem .6rem; font-size: .75rem; margin: 0 .25rem .25rem 0;
+}
+.muted-small { color: #6b7280; font-size: .8rem; }
+
+/* Auth pages */
+.auth-wrap { min-height: calc(100vh - 140px); display: flex; align-items: center; justify-content: center; }
+.auth-card { width: 100%; max-width: 440px; }
+.auth-card.wide { max-width: 620px; }
+.auth-brand {
+    width: 56px; height: 56px; border-radius: 14px; margin: 0 auto 1rem;
+    background: var(--app-navy); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.6rem;
+}
+.demo-box { background: #f1f5fb; border: 1px dashed #b9cbe3; border-radius: .5rem; font-size: .8rem; padding: .6rem .8rem; }
+
+.app-footer { color: #8a94a6; font-size: .78rem; padding: 1rem 0; border-top: 1px solid #e3e7ee; background: #fff; }
+
+.chart-box { position: relative; height: 300px; }
+
+/* Keep the navbar on one line at 1366px */
+.app-navbar .nav-link { white-space: nowrap; padding: .5rem .65rem !important; }
+.app-navbar .user-box { white-space: nowrap; }
+.table td strong { white-space: nowrap; }
+
+/* Administrator login: dark top border so it is visibly different from the user login */
+.auth-admin { border-top: 4px solid var(--app-navy-dark); }
+.auth-admin .auth-brand { background: var(--app-navy-dark); }

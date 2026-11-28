@@ -1,0 +1,9 @@
+{
+  "theme": "neutral",
+  "themeVariables": {
+    "fontFamily": "Arial, Helvetica, sans-serif",
+    "fontSize": "16px"
+  },
+  "er": { "useMaxWidth": false, "diagramPadding": 30 },
+  "state": { "useMaxWidth": false }
+}

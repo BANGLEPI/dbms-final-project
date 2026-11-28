@@ -1,0 +1,7 @@
+# Diagram images are not part of the repository (regenerate them with docs/src/build_docs.py + mermaid-cli)
+*.png
+
+# macOS / editor clutter
+.DS_Store
+.vscode/
+.idea/

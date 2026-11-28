@@ -1,0 +1,67 @@
+erDiagram
+    roles ||..o{ users : "is assigned to"
+    departments ||..o{ users : "has member"
+    buildings ||..o{ rooms : "contains"
+    rooms ||--o{ room_facilities : "has"
+    facilities ||--o{ room_facilities : "is installed as"
+    users ||..o{ bookings : "requests (user_id)"
+    users |o..o{ bookings : "cancels (cancelled_by)"
+    rooms ||..o{ bookings : "is booked in"
+
+    roles {
+        INT role_id PK
+        VARCHAR(30) role_name UK
+    }
+    departments {
+        INT department_id PK
+        VARCHAR(100) department_name UK
+    }
+    users {
+        INT user_id PK
+        INT role_id FK
+        INT department_id FK
+        VARCHAR(20) campus_id UK
+        VARCHAR(100) full_name
+        VARCHAR(150) email UK
+        VARCHAR(255) password_hash
+        DATETIME created_at
+    }
+    buildings {
+        INT building_id PK
+        VARCHAR(100) building_name UK
+        VARCHAR(150) location
+    }
+    rooms {
+        INT room_id PK
+        INT building_id FK
+        VARCHAR(20) room_code UK
+        VARCHAR(100) room_name
+        ENUM room_type "Study Room | Classroom"
+        TINYINT floor
+        SMALLINT capacity "CHECK capacity > 0"
+        BOOLEAN is_active "DEFAULT 1"
+    }
+    facilities {
+        INT facility_id PK
+        VARCHAR(100) facility_name UK
+    }
+    room_facilities {
+        INT room_id PK, FK
+        INT facility_id PK, FK
+        SMALLINT quantity "CHECK quantity > 0"
+    }
+    bookings {
+        INT booking_id PK
+        INT user_id FK "requester"
+        INT room_id FK
+        DATE booking_date
+        TIME start_time
+        TIME end_time "CHECK end_time > start_time"
+        VARCHAR(255) purpose
+        SMALLINT attendees "CHECK attendees > 0"
+        ENUM status "Booked | Cancelled | Completed, DEFAULT Booked"
+        DATETIME created_at
+        INT cancelled_by FK "NULL, who cancelled"
+        DATETIME cancelled_at "NULL"
+        VARCHAR(255) cancel_reason "NULL"
+    }

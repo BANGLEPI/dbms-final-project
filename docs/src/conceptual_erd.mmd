@@ -1,0 +1,8 @@
+erDiagram
+    ROLE ||--o{ USER : "is assigned to"
+    DEPARTMENT ||--o{ USER : "has member"
+    USER ||--o{ BOOKING : "requests"
+    USER |o--o{ BOOKING : "cancels"
+    BUILDING ||--o{ ROOM : "contains"
+    ROOM ||--o{ BOOKING : "is booked in"
+    ROOM }o--o{ FACILITY : "is equipped with"
