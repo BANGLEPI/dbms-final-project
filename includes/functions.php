@@ -118,8 +118,8 @@ function fmt_slot(array $b): string
 
 /* ---------------- Booking rules ---------------- */
 
-const OPEN_TIME  = '07:00';
-const CLOSE_TIME = '21:00';
+const OPEN_TIME  = '08:00';
+const CLOSE_TIME = '17:00';
 
 /** Half-hour time options between opening and closing time. */
 function time_slots(): array
@@ -132,7 +132,7 @@ function time_slots(): array
 }
 
 /**
- * Rule 7: today or a future date, between 07:00 and 21:00, end after start,
+ * Rule 7: today or a future date, between 08:00 and 17:00, end after start,
  * and (for today) a start time that has not passed yet.
  * Returns an error message, or null when the slot is valid.
  */

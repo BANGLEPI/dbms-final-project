@@ -132,7 +132,7 @@ Diagrams are in `docs/`. Open **`docs/diagrams.html`** in the browser for report
 | 4 | Administrators can cancel any booking before it starts, with a reason the requester sees | `cancel_booking_by_admin()`, query Q6 |
 | 5 | Requesters cancel their own booking **with a reason**, and only **at least 24 hours before** it starts | `cancel_booking_by_requester()`, a single guarded UPDATE (Q5) |
 | 6 | Past Booked bookings become Completed | `complete_past_bookings()` on dashboard load (Q7) |
-| 7 | Today or later, 07:00–21:00 | `validate_slot()` in PHP, plus a CHECK on the hours |
+| 7 | Today or later, 08:00–17:00 | `validate_slot()` in PHP, plus a CHECK on the hours |
 
 A cancelled booking stores who cancelled it, when and why (`cancelled_by`, `cancelled_at`,
 `cancel_reason`). The CHECK `chk_bookings_cancel` makes these three columns required for

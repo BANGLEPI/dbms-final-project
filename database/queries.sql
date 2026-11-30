@@ -81,7 +81,7 @@ SELECT booking_id, start_time, end_time
 --          13:00-15:00 on that day. Please choose another time or room."
 --   * otherwise INSERT ... 'Booked' and COMMIT
 -- Before the transaction PHP has checked rule 7 (today or later,
--- 07:00-21:00) and that a purpose was given.
+-- 08:00-17:00) and that a purpose was given.
 -- =====================================================================
 SET @user_id = 2, @room_id = 6, @booking_date = CURDATE() + INTERVAL 6 DAY,
     @new_start = '10:00:00', @new_end = '12:00:00', @attendees = 4;

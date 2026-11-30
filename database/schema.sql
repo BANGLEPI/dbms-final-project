@@ -134,7 +134,7 @@ CREATE TABLE room_facilities (
 --    Rules enforced by the database itself:
 --      * end_time must be after start_time
 --      * attendees must be positive
---      * bookings fall inside opening hours 07:00 - 21:00
+--      * bookings fall inside opening hours 08:00 - 17:00
 --      * a Cancelled booking must record who cancelled it, when and why;
 --        any other booking must have all three left empty
 --    Rules enforced in the application (they need other rows/tables or
@@ -163,7 +163,7 @@ CREATE TABLE bookings (
     CONSTRAINT pk_bookings PRIMARY KEY (booking_id),
     CONSTRAINT chk_bookings_time_order CHECK (end_time > start_time),
     CONSTRAINT chk_bookings_attendees  CHECK (attendees > 0),
-    CONSTRAINT chk_bookings_hours      CHECK (start_time >= '07:00:00' AND end_time <= '21:00:00'),
+    CONSTRAINT chk_bookings_hours      CHECK (start_time >= '08:00:00' AND end_time <= '17:00:00'),
     CONSTRAINT chk_bookings_cancel     CHECK (
         (status =  'Cancelled' AND cancelled_by IS NOT NULL AND cancelled_at IS NOT NULL AND cancel_reason IS NOT NULL)
      OR (status <> 'Cancelled' AND cancelled_by IS NULL     AND cancelled_at IS NULL     AND cancel_reason IS NULL)

@@ -97,22 +97,22 @@ $r = create_booking($pdo, ANDI, LCS01, $day, '10:00', '11:00', '[TEST] 0 people'
 check('0 attendees -> refused', !$r['ok'], $r['error'] ?? '');
 
 /* ------------------------------------------------------------------ */
-section('Rule 7: only today/future, between 07:00 and 21:00');
+section('Rule 7: only today/future, between 08:00 and 17:00');
 
 $yesterday = date('Y-m-d', strtotime('-1 day'));
 foreach ([
     ["date in the past ($yesterday)", $yesterday, '10:00', '11:00'],
-    ['start 06:30 (before opening)', $day, '06:30', '08:00'],
-    ['end 21:30 (after closing)', $day, '20:00', '21:30'],
+    ['start 07:30 (before opening)', $day, '07:30', '09:00'],
+    ['end 17:30 (after closing)', $day, '16:00', '17:30'],
     ['end before start (11:00-10:00)', $day, '11:00', '10:00'],
     ['zero length (10:00-10:00)', $day, '10:00', '10:00'],
 ] as [$label, $d, $s, $e]) {
     $r = create_booking($pdo, ANDI, LCS01, $d, $s, $e, '[TEST] rule 7', 2);
     check("Refuse $label", !$r['ok'], $r['error'] ?? '');
 }
-$r = create_booking($pdo, ANDI, LCS01, $day, '07:00', '08:00', '[TEST] opening hour', 2);
-$r2 = create_booking($pdo, ANDI, LCS01, $day, '20:00', '21:00', '[TEST] closing hour', 2);
-check('Accept 07:00-08:00 and 20:00-21:00 (edges of opening hours)', $r['ok'] && $r2['ok']);
+$r = create_booking($pdo, ANDI, LCS01, $day, '08:00', '09:00', '[TEST] opening hour', 2);
+$r2 = create_booking($pdo, ANDI, LCS01, $day, '16:00', '17:00', '[TEST] closing hour', 2);
+check('Accept 08:00-09:00 and 16:00-17:00 (edges of opening hours)', $r['ok'] && $r2['ok']);
 
 /* ------------------------------------------------------------------ */
 section('Rule 5: requesters cancel their own booking with a reason, at least 24 hours ahead');
@@ -134,7 +134,7 @@ check('The slot of cancelled D is free again -> booking it succeeds', $again['ok
 // A booking that starts in less than 24 hours (the first whole hour between 1 h and 23 h from now)
 $soonDate = $soonTime = null;
 for ($t = (int) ceil(time() / 3600) * 3600 + 3600; $t < time() + 23 * 3600; $t += 3600) {
-    if (date('H', $t) >= '07' && date('H', $t) <= '19') { $soonDate = date('Y-m-d', $t); $soonTime = date('H:00', $t); break; }
+    if (date('H', $t) >= '08' && date('H', $t) <= '15') { $soonDate = date('Y-m-d', $t); $soonTime = date('H:00', $t); break; }
 }
 $pdo->prepare("INSERT INTO bookings (user_id, room_id, booking_date, start_time, end_time, purpose, attendees, status)
                VALUES (?, ?, ?, ?, ADDTIME(?, '01:00:00'), '[TEST] starts within 24 h', 2, 'Booked')")
@@ -183,7 +183,7 @@ section('Database CHECK constraints (direct INSERT, bypassing PHP)');
 foreach ([
     ['end_time > start_time', "INSERT INTO bookings (user_id, room_id, booking_date, start_time, end_time, purpose, attendees) VALUES (2, 6, '$day', '11:00', '10:00', '[TEST] bad', 2)"],
     ['attendees > 0',         "INSERT INTO bookings (user_id, room_id, booking_date, start_time, end_time, purpose, attendees) VALUES (2, 6, '$day', '10:00', '11:00', '[TEST] bad', 0)"],
-    ['hours 07:00-21:00',     "INSERT INTO bookings (user_id, room_id, booking_date, start_time, end_time, purpose, attendees) VALUES (2, 6, '$day', '05:00', '06:00', '[TEST] bad', 2)"],
+    ['hours 08:00-17:00',     "INSERT INTO bookings (user_id, room_id, booking_date, start_time, end_time, purpose, attendees) VALUES (2, 6, '$day', '05:00', '06:00', '[TEST] bad', 2)"],
     ['cancelled needs who/when/why', "INSERT INTO bookings (user_id, room_id, booking_date, start_time, end_time, purpose, attendees, status) VALUES (2, 6, '$day', '10:00', '11:00', '[TEST] bad', 2, 'Cancelled')"],
     ['only cancelled rows have a reason', "INSERT INTO bookings (user_id, room_id, booking_date, start_time, end_time, purpose, attendees, status, cancel_reason) VALUES (2, 6, '$day', '10:00', '11:00', '[TEST] bad', 2, 'Booked', 'x')"],
     ['capacity > 0',          "UPDATE rooms SET capacity = 0 WHERE room_id = 6"],
@@ -217,7 +217,7 @@ $pdo2->exec("SET time_zone = '" . date('P') . "'");
 $pdo2->exec('SET SESSION innodb_lock_wait_timeout = 2');
 $t = microtime(true);
 try {
-    create_booking($pdo2, MARIA, ENG202, $day, '17:00', '18:00', '[TEST] F concurrent', 5);
+    create_booking($pdo2, MARIA, ENG202, $day, '16:00', '17:00', '[TEST] F concurrent', 5);
     check('Second session must wait for the room lock', false, 'booking did not wait');
 } catch (PDOException $e) {
     $n = (int) $pdo2->query("SELECT COUNT(*) FROM bookings WHERE purpose = '[TEST] F concurrent'")->fetchColumn();
@@ -225,7 +225,7 @@ try {
         $e->errorInfo[1] == 1205 && $n === 0);
 }
 $pdo->rollBack();   // session 1 releases the lock
-$r = create_booking($pdo2, MARIA, ENG202, $day, '17:00', '18:00', '[TEST] F concurrent', 5);
+$r = create_booking($pdo2, MARIA, ENG202, $day, '16:00', '17:00', '[TEST] F concurrent', 5);
 check('After the lock is released the booking succeeds', $r['ok'], $r['error'] ?? '');
 
 /* ------------------------------------------------------------------ */

@@ -34,7 +34,7 @@ The logical/relational model with every table and column exactly as created in
 
 **Other constraints**: `CHECK (capacity > 0)`, `CHECK (quantity > 0)`,
 `CHECK (attendees > 0)`, `CHECK (end_time > start_time)`,
-`CHECK (start_time >= '07:00' AND end_time <= '21:00')`, `chk_bookings_cancel`
+`CHECK (start_time >= '08:00' AND end_time <= '17:00')`, `chk_bookings_cancel`
 (a Cancelled booking must have `cancelled_by`, `cancelled_at` and `cancel_reason`; other
 bookings must have none of them), and the composite index
 `idx_bookings_room_date_status (room_id, booking_date, status)` used by the overlap check.
