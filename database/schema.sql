@@ -73,6 +73,9 @@ CREATE TABLE buildings (
 -- 5. rooms : bookable rooms; buildings 1--N rooms
 --    is_active = 0 means the room is deactivated (soft delete) and can
 --    no longer be booked, but its booking history is kept.
+--    inactive_reason says why (e.g. "The AC is broken"). Requesters see it
+--    in the room search. The CHECK makes the two columns agree: an inactive
+--    room must have a reason, an active room must not.
 -- ---------------------------------------------------------------------
 CREATE TABLE rooms (
     room_id      INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -83,9 +86,13 @@ CREATE TABLE rooms (
     floor        TINYINT      NOT NULL,
     capacity     SMALLINT UNSIGNED NOT NULL,
     is_active    BOOLEAN      NOT NULL DEFAULT 1,
+    inactive_reason VARCHAR(200) NULL,
     CONSTRAINT pk_rooms PRIMARY KEY (room_id),
     CONSTRAINT uq_rooms_code UNIQUE (room_code),
     CONSTRAINT chk_rooms_capacity CHECK (capacity > 0),
+    CONSTRAINT chk_rooms_inactive_reason CHECK (
+           (is_active = 1 AND inactive_reason IS NULL)
+        OR (is_active = 0 AND inactive_reason IS NOT NULL)),
     CONSTRAINT fk_rooms_building FOREIGN KEY (building_id)
         REFERENCES buildings (building_id)
         ON DELETE RESTRICT ON UPDATE CASCADE

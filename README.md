@@ -107,14 +107,15 @@ roombooking/
 | `departments` | academic departments | PK `department_id`, UK `department_name` |
 | `users` | all accounts | PK `user_id`, FK `role_id`, FK `department_id`, UK `campus_id`, UK `email` |
 | `buildings` | campus buildings | PK `building_id`, UK `building_name` |
-| `rooms` | bookable rooms | PK `room_id`, FK `building_id`, UK `room_code`, CHECK `capacity > 0` |
+| `rooms` | bookable rooms | PK `room_id`, FK `building_id`, UK `room_code`, CHECK `capacity > 0`, CHECK `chk_rooms_inactive_reason` |
 | `facilities` | equipment types | PK `facility_id`, UK `facility_name` |
 | `room_facilities` | rooms N:M facilities | PK `(room_id, facility_id)`, both FK, CHECK `quantity > 0` |
 | `bookings` | bookings (Booked / Cancelled / Completed) | PK `booking_id`, FK `user_id`, FK `room_id`, FK `cancelled_by` (NULL), CHECKs |
 
 * Every foreign key uses `ON DELETE RESTRICT`. For example, a building that still has rooms cannot be deleted.
 * `bookings` has a composite index `(room_id, booking_date, status)`, which is the exact filter of the overlap check.
-* Rooms are never deleted. They are **deactivated** (`is_active = 0`) so their booking history stays intact.
+* Rooms are never deleted. They are **deactivated** (`is_active = 0`) with a reason (`inactive_reason`, e.g. "The AC is broken")
+  so their booking history stays intact. The CHECK `chk_rooms_inactive_reason` requires a reason exactly when a room is inactive.
 
 Diagrams are in `docs/`. Open **`docs/diagrams.html`** in the browser for report screenshots
 (<http://localhost/FINAL%20DBMS/roombooking/docs/diagrams.html>). High-resolution PNGs are in
@@ -133,6 +134,7 @@ Diagrams are in `docs/`. Open **`docs/diagrams.html`** in the browser for report
 | 5 | Requesters cancel their own booking **with a reason**, and only **at least 24 hours before** it starts | `cancel_booking_by_requester()`, a single guarded UPDATE (Q5) |
 | 6 | Past Booked bookings become Completed | `complete_past_bookings()` on dashboard load (Q7) |
 | 7 | Today or later, 08:00–17:00 | `validate_slot()` in PHP, plus a CHECK on the hours |
+| 8 | An administrator can close a room only **with a reason**. In one transaction the room is locked, set inactive, and all its upcoming Booked bookings are cancelled ("Room closed: <reason>"). Requesters see closed rooms in the search, greyed out with the reason. Reopening clears the reason; cancelled bookings stay cancelled | `deactivate_room()` / `activate_room()` in `includes/booking.php` |
 
 A cancelled booking stores who cancelled it, when and why (`cancelled_by`, `cancelled_at`,
 `cancel_reason`). The CHECK `chk_bookings_cancel` makes these three columns required for
@@ -150,9 +152,10 @@ everywhere, `htmlspecialchars` on all output, and a CSRF token on every POST for
 /Applications/XAMPP/xamppfiles/bin/php tests/run_tests.php
 ```
 
-The tests run 41 checks: instant booking, the overlap and back-to-back rules, the capacity rule, the date and
+The tests run 52 checks: instant booking, the overlap and back-to-back rules, the capacity rule, the date and
 opening-hours rules, requester cancellation (reason and 24-hour limit), admin cancellation, auto-complete,
-the seeded ENG-102 overlap, the CHECK constraints and `ON DELETE RESTRICT`.
+the seeded ENG-102 overlap, the CHECK constraints and `ON DELETE RESTRICT`, and closing a room
+(reason required, upcoming bookings cancelled, closed room shown with its reason and refused, reopening).
 A two-connection test also shows that `SELECT … FOR UPDATE` makes a second booking of the same room
 wait. Test bookings are created 20 days ahead and deleted afterwards. The rule 6 test does mark
 seed bookings #13/#14 as Completed, so re-import `seed.sql` before taking screenshots.

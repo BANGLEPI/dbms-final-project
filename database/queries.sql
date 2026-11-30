@@ -376,8 +376,22 @@ SELECT u.user_id, u.password_hash, r.role_name
 -- Change a user's role (User Management).
 --   UPDATE users SET role_id = ? WHERE user_id = ?;
 
--- Deactivate / reactivate a room (soft delete - booking history is kept).
---   UPDATE rooms SET is_active = NOT is_active WHERE room_id = ?;
+-- Close a room with a reason (soft delete - booking history is kept).
+-- ONE transaction, so the room is closed and its bookings cancelled together:
+--   START TRANSACTION;
+--   SELECT room_code, is_active FROM rooms WHERE room_id = ? FOR UPDATE;   -- same lock a new booking takes
+--   UPDATE rooms SET is_active = 0, inactive_reason = ? WHERE room_id = ?;
+--   UPDATE bookings
+--      SET status = 'Cancelled', cancelled_by = ?, cancelled_at = NOW(),
+--          cancel_reason = CONCAT('Room closed: ', ?)
+--    WHERE room_id = ? AND status = 'Booked'
+--      AND TIMESTAMP(booking_date, start_time) > NOW();                    -- only bookings that haven't started
+--   COMMIT;
+-- Reopen it (cancelled bookings stay cancelled):
+--   UPDATE rooms SET is_active = 1, inactive_reason = NULL WHERE room_id = ? AND is_active = 0;
+-- Closed rooms shown in the room search with their reason:
+--   SELECT room_code, room_name, capacity, inactive_reason FROM rooms
+--    WHERE is_active = 0 AND capacity >= ? AND (? = '' OR room_type = ?);
 
 -- Save a room's facilities (inside a transaction together with the room row):
 --   DELETE FROM room_facilities WHERE room_id = ?;

@@ -12,10 +12,12 @@ $searched  = isset($_GET['search']);
 
 $error = null;
 $rooms = [];
+$closed = [];   // inactive rooms that would fit: shown with the reason, not bookable
 if ($searched) {
     $error = validate_slot($date, $start, $end);
     if (!$error) {
-        $rooms = find_available_rooms($pdo, $date, $start, $end, $attendees, $type);
+        $rooms  = find_available_rooms($pdo, $date, $start, $end, $attendees, $type);
+        $closed = find_closed_rooms($pdo, $attendees, $type);
     }
 }
 
@@ -86,7 +88,8 @@ require __DIR__ . '/../includes/header.php';
         </div>
         <?php if (!$rooms): ?>
             <div class="card-body text-center text-muted py-5">No room is free for that slot and group size. Try another time or a smaller group.</div>
-        <?php else: ?>
+        <?php endif; ?>
+        <?php if ($rooms || $closed): ?>
             <div class="table-responsive">
                 <table class="table table-hover">
                     <thead><tr><th>Room</th><th>Type</th><th>Building</th><th class="text-center">Floor</th><th class="text-center">Capacity</th><th>Facilities</th><th></th></tr></thead>
@@ -107,6 +110,19 @@ require __DIR__ . '/../includes/header.php';
                                 <a class="btn btn-sm btn-primary text-nowrap" href="<?= h(url('requester/book.php') . '?' . http_build_query([
                                     'room_id' => $r['room_id'], 'date' => $date, 'start' => $start, 'end' => $end, 'attendees' => $attendees,
                                 ])) ?>">Book <i class="bi bi-arrow-right"></i></a>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                    <?php foreach ($closed as $r): ?>
+                        <tr class="table-light text-muted">
+                            <td><strong><?= h($r['room_code']) ?></strong><div class="muted-small"><?= h($r['room_name']) ?></div></td>
+                            <td><span class="badge bg-secondary-subtle text-secondary-emphasis"><?= h($r['room_type']) ?></span></td>
+                            <td><?= h($r['building_name']) ?></td>
+                            <td class="text-center"><?= (int) $r['floor'] ?></td>
+                            <td class="text-center"><i class="bi bi-people"></i> <?= (int) $r['capacity'] ?></td>
+                            <td colspan="2">
+                                <span class="badge bg-danger-subtle text-danger-emphasis"><i class="bi bi-slash-circle me-1"></i>Closed, can't be booked</span>
+                                <div class="muted-small mt-1"><?= h($r['inactive_reason']) ?></div>
                             </td>
                         </tr>
                     <?php endforeach; ?>

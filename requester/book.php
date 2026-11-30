@@ -13,19 +13,23 @@ $error     = null;
 
 // Room details (with building and facilities) for the summary panel
 $stmt = $pdo->prepare(
-    "SELECT r.room_id, r.room_code, r.room_name, r.room_type, r.floor, r.capacity, r.is_active, b.building_name, b.location,
+    "SELECT r.room_id, r.room_code, r.room_name, r.room_type, r.floor, r.capacity, r.is_active, r.inactive_reason, b.building_name, b.location,
             GROUP_CONCAT(f.facility_name ORDER BY f.facility_name SEPARATOR '|') AS facilities
        FROM rooms r
        JOIN buildings b             ON b.building_id = r.building_id
        LEFT JOIN room_facilities rf ON rf.room_id = r.room_id
        LEFT JOIN facilities f       ON f.facility_id = rf.facility_id
       WHERE r.room_id = ?
-      GROUP BY r.room_id, r.room_code, r.room_name, r.room_type, r.floor, r.capacity, r.is_active, b.building_name, b.location"
+      GROUP BY r.room_id, r.room_code, r.room_name, r.room_type, r.floor, r.capacity, r.is_active, r.inactive_reason, b.building_name, b.location"
 );
 $stmt->execute([$roomId]);
 $room = $stmt->fetch();
 
-if (!$room || !$room['is_active']) {
+if ($room && !$room['is_active']) {
+    flash('danger', "{$room['room_code']} is closed and can't be booked right now: {$room['inactive_reason']}");
+    redirect('requester/find_room.php');
+}
+if (!$room) {
     flash('danger', 'Please choose an available room first.');
     redirect('requester/find_room.php');
 }

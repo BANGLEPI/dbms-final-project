@@ -109,12 +109,16 @@ function create_booking(PDO $pdo, int $userId, int $roomId, string $date, string
     try {
         // 1. Lock the room row. Another booking for the same room now waits
         //    here until we COMMIT or ROLLBACK.
-        $stmt = $pdo->prepare('SELECT room_id, room_code, capacity, is_active FROM rooms WHERE room_id = ? FOR UPDATE');
+        $stmt = $pdo->prepare('SELECT room_id, room_code, capacity, is_active, inactive_reason FROM rooms WHERE room_id = ? FOR UPDATE');
         $stmt->execute([$roomId]);
         $room = $stmt->fetch();
-        if (!$room || !$room['is_active']) {
+        if (!$room) {
             $pdo->rollBack();
-            return ['ok' => false, 'error' => 'That room does not exist or is not available for booking.'];
+            return ['ok' => false, 'error' => 'That room does not exist.'];
+        }
+        if (!$room['is_active']) {
+            $pdo->rollBack();
+            return ['ok' => false, 'error' => "{$room['room_code']} is closed and can't be booked right now: {$room['inactive_reason']}"];
         }
 
         // 2. Rule 3: attendees must not exceed room capacity
@@ -227,6 +231,95 @@ function cancel_booking_by_admin(PDO $pdo, int $bookingId, int $adminId, string 
     return $stmt->rowCount() === 1
         ? ['ok' => true,  'message' => "Booking #$bookingId has been cancelled. The requester will see your reason."]
         : ['ok' => false, 'message' => "Booking #$bookingId cannot be cancelled (it is no longer Booked or it has already started)."];
+}
+
+/**
+ * Inactive rooms that would otherwise fit the search (big enough, right type).
+ * The room search lists them as "Closed" with the reason, without a Book button.
+ */
+function find_closed_rooms(PDO $pdo, int $attendees, string $type = ''): array
+{
+    $stmt = $pdo->prepare(
+        "SELECT r.room_id, r.room_code, r.room_name, r.room_type, r.floor, r.capacity, r.inactive_reason,
+                b.building_name
+           FROM rooms r
+           JOIN buildings b ON b.building_id = r.building_id
+          WHERE r.is_active = 0
+            AND r.capacity >= ?
+            AND (? = '' OR r.room_type = ?)
+          ORDER BY r.capacity, r.room_code"
+    );
+    $stmt->execute([$attendees, $type, $type]);
+    return $stmt->fetchAll();
+}
+
+/**
+ * Close a room (e.g. "The AC is broken"). In ONE transaction:
+ *   1. lock the room row (the same lock a new booking takes, so no booking
+ *      can slip in while the room is being closed),
+ *   2. set is_active = 0 and store the reason,
+ *   3. cancel every Booked booking of this room that has not started yet,
+ *      as the administrator, with "Room closed: <reason>" as the reason.
+ * Returns ['ok', 'message', 'cancelled' => number of bookings cancelled].
+ */
+function deactivate_room(PDO $pdo, int $roomId, int $adminId, string $reason): array
+{
+    $reason = trim(preg_replace('/\s+/', ' ', $reason));
+    if (mb_strlen($reason) < 5) {
+        return ['ok' => false, 'message' => 'Please give a reason for closing the room (at least 5 characters).', 'cancelled' => 0];
+    }
+    if (mb_strlen($reason) > 200) {
+        return ['ok' => false, 'message' => 'The reason can be at most 200 characters.', 'cancelled' => 0];
+    }
+
+    $pdo->beginTransaction();
+    try {
+        $stmt = $pdo->prepare('SELECT room_code, is_active FROM rooms WHERE room_id = ? FOR UPDATE');
+        $stmt->execute([$roomId]);
+        $room = $stmt->fetch();
+        if (!$room || !$room['is_active']) {
+            $pdo->rollBack();
+            return ['ok' => false, 'message' => 'That room does not exist or is already inactive.', 'cancelled' => 0];
+        }
+
+        $pdo->prepare('UPDATE rooms SET is_active = 0, inactive_reason = ? WHERE room_id = ?')
+            ->execute([$reason, $roomId]);
+
+        $stmt = $pdo->prepare(
+            "UPDATE bookings
+                SET status = 'Cancelled', cancelled_by = ?, cancelled_at = NOW(), cancel_reason = ?
+              WHERE room_id = ?
+                AND status  = 'Booked'
+                AND TIMESTAMP(booking_date, start_time) > NOW()"
+        );
+        $stmt->execute([$adminId, 'Room closed: ' . $reason, $roomId]);
+        $cancelled = $stmt->rowCount();
+
+        $pdo->commit();
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
+
+    $msg = "{$room['room_code']} is now closed and can't be booked. ";
+    $msg .= $cancelled === 0
+        ? 'It had no upcoming bookings.'
+        : ($cancelled === 1 ? '1 upcoming booking was' : "$cancelled upcoming bookings were")
+          . ' cancelled; the requesters will see your reason.';
+    return ['ok' => true, 'message' => $msg, 'cancelled' => $cancelled];
+}
+
+/** Reopen a closed room. Bookings cancelled when it was closed stay cancelled. */
+function activate_room(PDO $pdo, int $roomId): array
+{
+    $stmt = $pdo->prepare('UPDATE rooms SET is_active = 1, inactive_reason = NULL WHERE room_id = ? AND is_active = 0');
+    $stmt->execute([$roomId]);
+    $stmt2 = $pdo->prepare('SELECT room_code FROM rooms WHERE room_id = ?');
+    $stmt2->execute([$roomId]);
+    $code = $stmt2->fetchColumn() ?: 'The room';
+    return $stmt->rowCount() === 1
+        ? ['ok' => true,  'message' => "$code is open again and can be booked."]
+        : ['ok' => false, 'message' => "$code is already active."];
 }
 
 /** Start of a booking as a Unix timestamp. */

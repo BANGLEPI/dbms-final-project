@@ -45,6 +45,7 @@ function booking_row(PDO $pdo, int $id): array
 function cleanup(PDO $pdo): void
 {
     $pdo->exec("DELETE FROM bookings WHERE purpose LIKE '[TEST]%'");
+    $pdo->exec('UPDATE rooms SET is_active = 1, inactive_reason = NULL WHERE room_id = ' . LCS04);   // the room the close-room tests use
 }
 
 const ADMIN = 1;
@@ -52,6 +53,7 @@ const ANDI  = 2;   // requester
 const MARIA = 3;   // another requester
 const ENG202 = 4;  // Seminar Room 202, capacity 35
 const LCS01  = 6;  // Study Room A, capacity 4
+const LCS04  = 9;  // Study Room D, capacity 4 (no upcoming seed bookings: used for the close-room tests)
 
 $day = date('Y-m-d', strtotime('+20 days'));
 cleanup($pdo);
@@ -188,6 +190,8 @@ foreach ([
     ['only cancelled rows have a reason', "INSERT INTO bookings (user_id, room_id, booking_date, start_time, end_time, purpose, attendees, status, cancel_reason) VALUES (2, 6, '$day', '10:00', '11:00', '[TEST] bad', 2, 'Booked', 'x')"],
     ['capacity > 0',          "UPDATE rooms SET capacity = 0 WHERE room_id = 6"],
     ['quantity > 0',          "UPDATE room_facilities SET quantity = 0 WHERE room_id = 6 AND facility_id = 2"],
+    ['inactive room needs a reason', "UPDATE rooms SET is_active = 0 WHERE room_id = 6"],
+    ['active room has no reason',    "UPDATE rooms SET inactive_reason = 'Broken AC' WHERE room_id = 6"],
 ] as [$label, $sql]) {
     try {
         $pdo->exec($sql);
@@ -227,6 +231,47 @@ try {
 $pdo->rollBack();   // session 1 releases the lock
 $r = create_booking($pdo2, MARIA, ENG202, $day, '16:00', '17:00', '[TEST] F concurrent', 5);
 check('After the lock is released the booking succeeds', $r['ok'], $r['error'] ?? '');
+
+/* ------------------------------------------------------------------ */
+section('Closing a room: reason required, upcoming bookings cancelled, reason shown to requesters');
+
+$b1 = create_booking($pdo, ANDI,  LCS04, $day, '10:00', '11:00', '[TEST] G1 in LC-S04', 3);
+$b2 = create_booking($pdo, MARIA, LCS04, $day, '11:00', '12:00', '[TEST] G2 in LC-S04', 3);
+check('Two upcoming bookings in LC-S04', $b1['ok'] && $b2['ok']);
+
+$r = deactivate_room($pdo, LCS04, ADMIN, '');
+$room = $pdo->query('SELECT is_active, inactive_reason FROM rooms WHERE room_id = ' . LCS04)->fetch();
+check('Deactivate without a reason -> refused, room stays active', !$r['ok'] && (int) $room['is_active'] === 1, $r['message']);
+
+$r = deactivate_room($pdo, LCS04, ADMIN, 'The AC is broken and is being repaired.');
+$room = $pdo->query('SELECT is_active, inactive_reason FROM rooms WHERE room_id = ' . LCS04)->fetch();
+check('Deactivate with a reason -> room closed, reason stored',
+    $r['ok'] && (int) $room['is_active'] === 0 && $room['inactive_reason'] === 'The AC is broken and is being repaired.', $r['message']);
+$g1 = booking_row($pdo, $b1['booking_id']);
+$g2 = booking_row($pdo, $b2['booking_id']);
+check('Both upcoming bookings cancelled in the same transaction, by the admin, with the room reason',
+    $r['cancelled'] === 2 && $g1['status'] === 'Cancelled' && $g2['status'] === 'Cancelled'
+    && (int) $g1['cancelled_by'] === ADMIN && $g1['cancel_reason'] === 'Room closed: The AC is broken and is being repaired.',
+    'cancelled ' . $r['cancelled'] . ', reason: ' . $g1['cancel_reason']);
+
+$free   = array_column(find_available_rooms($pdo, $day, '13:00', '14:00', 2), 'room_id');
+$closed = array_column(find_closed_rooms($pdo, 2), 'inactive_reason', 'room_id');
+check('Room search: LC-S04 not bookable, listed as closed with its reason',
+    !in_array(LCS04, array_map('intval', $free), true) && ($closed[LCS04] ?? '') === 'The AC is broken and is being repaired.');
+
+$r = create_booking($pdo, ANDI, LCS04, $day, '13:00', '14:00', '[TEST] H closed room', 2);
+check('Booking the closed room directly -> refused with the reason', !$r['ok'] && str_contains($r['error'] ?? '', 'The AC is broken'), $r['error'] ?? '');
+
+$r = deactivate_room($pdo, LCS04, ADMIN, 'Second time');
+check('Deactivating an already closed room -> refused', !$r['ok'], $r['message']);
+
+$r = activate_room($pdo, LCS04);
+$room = $pdo->query('SELECT is_active, inactive_reason FROM rooms WHERE room_id = ' . LCS04)->fetch();
+check('Activate -> room open again, reason cleared, cancelled bookings stay cancelled',
+    $r['ok'] && (int) $room['is_active'] === 1 && $room['inactive_reason'] === null
+    && status_of($pdo, $b1['booking_id']) === 'Cancelled', $r['message']);
+$r = create_booking($pdo, ANDI, LCS04, $day, '13:00', '14:00', '[TEST] H reopened room', 2);
+check('After reopening, the room can be booked again', $r['ok'], $r['error'] ?? '');
 
 /* ------------------------------------------------------------------ */
 cleanup($pdo);

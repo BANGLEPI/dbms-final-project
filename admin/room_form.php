@@ -6,7 +6,7 @@ $roomId     = (int) ($_GET['id'] ?? $_POST['room_id'] ?? 0);
 $buildings  = $pdo->query('SELECT building_id, building_name FROM buildings ORDER BY building_name')->fetchAll();
 $facilities = $pdo->query('SELECT facility_id, facility_name FROM facilities ORDER BY facility_name')->fetchAll();
 
-$room = ['building_id' => '', 'room_code' => '', 'room_name' => '', 'room_type' => 'Classroom', 'floor' => 1, 'capacity' => 30, 'is_active' => 1];
+$room = ['building_id' => '', 'room_code' => '', 'room_name' => '', 'room_type' => 'Classroom', 'floor' => 1, 'capacity' => 30, 'is_active' => 1, 'inactive_reason' => null];
 $assigned = [];   // facility_id => quantity
 
 if ($roomId) {
@@ -32,7 +32,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'room_type'   => $_POST['room_type'] ?? '',
         'floor'       => (int) ($_POST['floor'] ?? 0),
         'capacity'    => (int) ($_POST['capacity'] ?? 0),
-        'is_active'   => isset($_POST['is_active']) ? 1 : 0,
+        // Status is not edited here: closing a room needs a reason and cancels
+        // its bookings, so it is done with Deactivate on the Rooms page.
+        'is_active'       => $room['is_active'],
+        'inactive_reason' => $room['inactive_reason'],
     ];
     $assigned = [];
     $validFacilityIds = array_map('intval', array_column($facilities, 'facility_id'));
@@ -54,18 +57,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             if ($roomId) {
                 $stmt = $pdo->prepare(
-                    'UPDATE rooms SET building_id = ?, room_code = ?, room_name = ?, room_type = ?, floor = ?, capacity = ?, is_active = ?
+                    'UPDATE rooms SET building_id = ?, room_code = ?, room_name = ?, room_type = ?, floor = ?, capacity = ?
                       WHERE room_id = ?'
                 );
                 $stmt->execute([$room['building_id'], $room['room_code'], $room['room_name'], $room['room_type'],
-                                $room['floor'], $room['capacity'], $room['is_active'], $roomId]);
+                                $room['floor'], $room['capacity'], $roomId]);
             } else {
                 $stmt = $pdo->prepare(
-                    'INSERT INTO rooms (building_id, room_code, room_name, room_type, floor, capacity, is_active)
-                     VALUES (?, ?, ?, ?, ?, ?, ?)'
+                    'INSERT INTO rooms (building_id, room_code, room_name, room_type, floor, capacity)
+                     VALUES (?, ?, ?, ?, ?, ?)'
                 );
                 $stmt->execute([$room['building_id'], $room['room_code'], $room['room_name'], $room['room_type'],
-                                $room['floor'], $room['capacity'], $room['is_active']]);
+                                $room['floor'], $room['capacity']]);
                 $roomId = (int) $pdo->lastInsertId();
             }
 
@@ -145,9 +148,16 @@ require __DIR__ . '/../includes/header.php';
                         <input class="form-control" type="number" id="capacity" name="capacity" value="<?= (int) $room['capacity'] ?>" min="1" required>
                     </div>
                     <div class="col-md-6 d-flex align-items-end">
-                        <div class="form-check form-switch mb-2">
-                            <input class="form-check-input" type="checkbox" id="is_active" name="is_active" <?= $room['is_active'] ? 'checked' : '' ?>>
-                            <label class="form-check-label" for="is_active">Active (can be booked)</label>
+                        <div class="mb-2 small">
+                            Status:
+                            <?php if (!$roomId): ?>
+                                <span class="badge bg-success-subtle text-success-emphasis">Active</span> new rooms can be booked straight away.
+                            <?php elseif ($room['is_active']): ?>
+                                <span class="badge bg-success-subtle text-success-emphasis">Active</span>
+                            <?php else: ?>
+                                <span class="badge bg-danger-subtle text-danger-emphasis">Closed</span> <?= h($room['inactive_reason']) ?>
+                            <?php endif; ?>
+                            <div class="text-muted">Use Deactivate / Activate on the Rooms page to change it.</div>
                         </div>
                     </div>
                 </div>

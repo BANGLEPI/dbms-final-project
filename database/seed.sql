@@ -56,19 +56,20 @@ INSERT INTO buildings (building_id, building_name, location) VALUES
 
 -- ---------------------------------------------------------------------
 -- Rooms  (6 classrooms cap 30-60, 4 study rooms cap 4-8)
--- ENG-301 is deactivated (under renovation) to demo is_active = 0.
+-- ENG-301 is deactivated (under renovation) to demo is_active = 0 and
+-- the inactive_reason that requesters see in the room search.
 -- ---------------------------------------------------------------------
-INSERT INTO rooms (room_id, building_id, room_code, room_name, room_type, floor, capacity, is_active) VALUES
-    (1,  1, 'ENG-101', 'Lecture Hall 101',        'Classroom',  1, 60, 1),
-    (2,  1, 'ENG-102', 'Classroom 102',           'Classroom',  1, 40, 1),
-    (3,  1, 'ENG-201', 'Computer Lab 201',        'Classroom',  2, 30, 1),
-    (4,  1, 'ENG-202', 'Seminar Room 202',        'Classroom',  2, 35, 1),
-    (5,  1, 'ENG-301', 'Classroom 301',           'Classroom',  3, 50, 0),
-    (6,  2, 'LC-S01',  'Study Room A',            'Study Room', 1, 4,  1),
-    (7,  2, 'LC-S02',  'Study Room B',            'Study Room', 1, 6,  1),
-    (8,  2, 'LC-S03',  'Study Room C',            'Study Room', 2, 8,  1),
-    (9,  2, 'LC-S04',  'Study Room D',            'Study Room', 2, 4,  1),
-    (10, 2, 'LC-C01',  'Collaboration Classroom', 'Classroom',  3, 30, 1);
+INSERT INTO rooms (room_id, building_id, room_code, room_name, room_type, floor, capacity, is_active, inactive_reason) VALUES
+    (1,  1, 'ENG-101', 'Lecture Hall 101',        'Classroom',  1, 60, 1, NULL),
+    (2,  1, 'ENG-102', 'Classroom 102',           'Classroom',  1, 40, 1, NULL),
+    (3,  1, 'ENG-201', 'Computer Lab 201',        'Classroom',  2, 30, 1, NULL),
+    (4,  1, 'ENG-202', 'Seminar Room 202',        'Classroom',  2, 35, 1, NULL),
+    (5,  1, 'ENG-301', 'Classroom 301',           'Classroom',  3, 50, 0, 'Under renovation: new ceiling and lighting until January.'),
+    (6,  2, 'LC-S01',  'Study Room A',            'Study Room', 1, 4,  1, NULL),
+    (7,  2, 'LC-S02',  'Study Room B',            'Study Room', 1, 6,  1, NULL),
+    (8,  2, 'LC-S03',  'Study Room C',            'Study Room', 2, 8,  1, NULL),
+    (9,  2, 'LC-S04',  'Study Room D',            'Study Room', 2, 4,  1, NULL),
+    (10, 2, 'LC-C01',  'Collaboration Classroom', 'Classroom',  3, 30, 1, NULL);
 
 -- ---------------------------------------------------------------------
 -- Facilities

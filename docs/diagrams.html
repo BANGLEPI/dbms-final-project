@@ -81,6 +81,7 @@ erDiagram
         TINYINT floor
         SMALLINT capacity &quot;CHECK capacity &gt; 0&quot;
         BOOLEAN is_active &quot;DEFAULT 1&quot;
+        VARCHAR inactive_reason &quot;NULL, required when inactive&quot;
     }
     facilities {
         INT facility_id PK
