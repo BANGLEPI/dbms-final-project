@@ -80,7 +80,7 @@ $extraScripts = '<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/c
 require __DIR__ . '/../includes/header.php';
 ?>
 <div class="page-head">
-    <div><h1>Reports</h1><p>Booking statistics from GROUP BY + JOIN queries. “Confirmed” = Booked or Completed.</p></div>
+    <div><h1>Reports</h1></div>
 </div>
 
 <div class="row g-3 mb-4">
